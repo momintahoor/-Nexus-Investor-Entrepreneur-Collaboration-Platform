@@ -3,10 +3,16 @@ import { Link, useNavigate } from 'react-router-dom';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import { useAuth } from '../context/AuthContext';
+import { DEMO_PASSWORD } from '../utils/demoAuth';
+
+const ROLE_LABELS = {
+  entrepreneur: '🚀 Entrepreneur',
+  investor: '💼 Investor',
+};
 
 const demoAccounts = {
-  entrepreneur: { email: 'sarah@techwave.io', password: 'Password123', role: 'entrepreneur' },
-  investor: { email: 'michael@vcinnovate.com', password: 'Password123', role: 'investor' },
+  entrepreneur: { email: 'sarah@techwave.io', password: DEMO_PASSWORD, role: 'entrepreneur' },
+  investor: { email: 'michael@vcinnovate.com', password: DEMO_PASSWORD, role: 'investor' },
 };
 
 export default function Login() {
@@ -18,28 +24,38 @@ export default function Login() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleLogin = async (credentials) => {
     setError('');
     setLoading(true);
     try {
-      const data = await login({ ...form, role });
+      const data = await login(credentials);
       if (data.requiresOtp) {
         setRequiresOtp(true);
       } else {
         navigate(`/dashboard/${data.user.role}`);
       }
     } catch (err) {
-      setError(err.response?.data?.message || 'Login failed');
+      if (!err.response) {
+        setError('Cannot reach API server. Start the backend or use Demo buttons for offline mode.');
+      } else {
+        setError(err.response?.data?.message || 'Invalid email or password');
+      }
     } finally {
       setLoading(false);
     }
   };
 
-  const fillDemo = (type) => {
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    handleLogin({ ...form, role });
+  };
+
+  const fillAndLoginDemo = (type) => {
     const demo = demoAccounts[type];
     setRole(demo.role);
-    setForm({ email: demo.email, password: demo.password, otp: '' });
+    const credentials = { email: demo.email, password: demo.password, otp: '', role: demo.role };
+    setForm(credentials);
+    handleLogin(credentials);
   };
 
   return (
@@ -55,16 +71,16 @@ export default function Login() {
           <div>
             <p className="text-sm font-medium text-gray-700 mb-2">I am a</p>
             <div className="grid grid-cols-2 gap-2">
-              {['entrepreneur', 'investor'].map((r) => (
+              {Object.entries(ROLE_LABELS).map(([r, label]) => (
                 <button
                   key={r}
                   type="button"
                   onClick={() => setRole(r)}
-                  className={`py-2 px-4 rounded-md text-sm font-medium capitalize border ${
+                  className={`py-2 px-4 rounded-md text-sm font-medium border ${
                     role === r ? 'bg-primary-600 text-white border-primary-600' : 'bg-white text-gray-700 border-gray-300'
                   }`}
                 >
-                  {r}
+                  {label}
                 </button>
               ))}
             </div>
@@ -93,8 +109,12 @@ export default function Login() {
           <div className="space-y-2">
             <p className="text-xs text-center text-gray-500">Demo Accounts</p>
             <div className="grid grid-cols-2 gap-2">
-              <Button type="button" variant="outline" onClick={() => fillDemo('entrepreneur')}>Entrepreneur Demo</Button>
-              <Button type="button" variant="outline" onClick={() => fillDemo('investor')}>Investor Demo</Button>
+              <Button type="button" variant="outline" isLoading={loading} onClick={() => fillAndLoginDemo('entrepreneur')}>
+                🚀 Entrepreneur Demo
+              </Button>
+              <Button type="button" variant="outline" isLoading={loading} onClick={() => fillAndLoginDemo('investor')}>
+                💼 Investor Demo
+              </Button>
             </div>
           </div>
 

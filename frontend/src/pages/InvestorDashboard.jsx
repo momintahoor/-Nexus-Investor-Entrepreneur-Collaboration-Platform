@@ -4,14 +4,21 @@ import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
 import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import { demoEntrepreneurs } from '../data/demoData';
 
 export default function InvestorDashboard() {
-  const { user } = useAuth();
+  const { user, demoMode } = useAuth();
   const [entrepreneurs, setEntrepreneurs] = useState([]);
   const [requests, setRequests] = useState([]);
   const [transactions, setTransactions] = useState([]);
 
   useEffect(() => {
+    if (demoMode) {
+      setEntrepreneurs(demoEntrepreneurs);
+      setRequests([]);
+      setTransactions([]);
+      return;
+    }
     Promise.all([
       api.get('/users/role/entrepreneur'),
       api.get('/collaborations'),
@@ -20,8 +27,10 @@ export default function InvestorDashboard() {
       setEntrepreneurs(entRes.data.users.slice(0, 3));
       setRequests(reqRes.data.requests.filter((r) => String(r.sender.id || r.sender._id) === String(user.id)));
       setTransactions(payRes.data.transactions.slice(0, 5));
+    }).catch(() => {
+      setEntrepreneurs(demoEntrepreneurs);
     });
-  }, [user.id]);
+  }, [user.id, demoMode]);
 
   const stats = [
     { label: 'Active Investments', value: requests.filter((r) => r.status === 'accepted').length },

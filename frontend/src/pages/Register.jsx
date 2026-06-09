@@ -46,12 +46,14 @@ export default function Register() {
           <div>
             <p className="text-sm font-medium mb-2">I am registering as a</p>
             <div className="grid grid-cols-2 gap-2">
-              {['entrepreneur', 'investor'].map((r) => (
-                <button key={r} type="button" onClick={() => setRole(r)}
-                  className={`py-2 rounded-md text-sm font-medium capitalize border ${role === r ? 'bg-primary-600 text-white' : 'border-gray-300'}`}>
-                  {r}
-                </button>
-              ))}
+              <button type="button" onClick={() => setRole('entrepreneur')}
+                className={`py-2 rounded-md text-sm font-medium border ${role === 'entrepreneur' ? 'bg-primary-600 text-white' : 'border-gray-300'}`}>
+                🚀 Entrepreneur
+              </button>
+              <button type="button" onClick={() => setRole('investor')}
+                className={`py-2 rounded-md text-sm font-medium border ${role === 'investor' ? 'bg-primary-600 text-white' : 'border-gray-300'}`}>
+                💼 Investor
+              </button>
             </div>
           </div>
           <Input label="Full name" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />

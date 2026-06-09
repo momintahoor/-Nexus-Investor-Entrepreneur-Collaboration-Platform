@@ -4,14 +4,21 @@ import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
 import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import { demoCollaborationRequests, demoInvestors } from '../data/demoData';
 
 export default function EntrepreneurDashboard() {
-  const { user } = useAuth();
+  const { user, demoMode } = useAuth();
   const [requests, setRequests] = useState([]);
   const [investors, setInvestors] = useState([]);
   const [meetings, setMeetings] = useState([]);
 
   useEffect(() => {
+    if (demoMode) {
+      setRequests(demoCollaborationRequests);
+      setInvestors(demoInvestors);
+      setMeetings([{ _id: 'm1' }, { _id: 'm2' }]);
+      return;
+    }
     Promise.all([
       api.get('/collaborations'),
       api.get('/users/role/investor'),
@@ -20,11 +27,17 @@ export default function EntrepreneurDashboard() {
       setRequests(reqRes.data.requests.filter((r) => String(r.receiver.id || r.receiver._id) === String(user.id)));
       setInvestors(invRes.data.users.slice(0, 3));
       setMeetings(meetRes.data.meetings.filter((m) => ['Pending', 'Accepted'].includes(m.status)));
+    }).catch(() => {
+      setRequests(demoCollaborationRequests);
+      setInvestors(demoInvestors);
+      setMeetings([]);
     });
-  }, [user.id]);
+  }, [user.id, demoMode]);
 
   const respond = async (id, status) => {
-    await api.put(`/collaborations/${id}/respond`, { status });
+    if (!demoMode) {
+      await api.put(`/collaborations/${id}/respond`, { status });
+    }
     setRequests((prev) => prev.map((r) => (r._id === id ? { ...r, status } : r)));
   };
 
